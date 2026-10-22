@@ -142,6 +142,7 @@ export class XAxisTimeLabelsGenerator implements XAxisLabelsGenerator {
 				this.chartModel.mainCandleSeries.meanCandleWidth,
 				visualCandles.length + idx,
 				period,
+				this.chartModel.chartBaseModel.futureTimestampResolver,
 			),
 		);
 	}
@@ -159,7 +160,14 @@ export class XAxisTimeLabelsGenerator implements XAxisLabelsGenerator {
 		if (!this.shouldAppendFakeFutureLabels()) {
 			return null;
 		}
-		return fakeVisualCandle(dataPoints, visualPoints, meanCandleWidth, idx, period);
+		return fakeVisualCandle(
+			dataPoints,
+			visualPoints,
+			meanCandleWidth,
+			idx,
+			period,
+			this.chartModel.chartBaseModel.futureTimestampResolver,
+		);
 	}
 
 	private getVisualCandlesWithFake(prependedCandles: VisualCandle[] = []): VisualCandle[] {

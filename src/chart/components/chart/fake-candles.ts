@@ -11,8 +11,15 @@ import { extrapolateTimestampBeforeFirst } from '../../utils/candles.utils';
 
 export const DEFAULT_PERIOD = 60; // 1 minute
 
-export const fakeCandle = (candles: Candle[], index: Index, period: number = DEFAULT_PERIOD): Candle => {
-	const t = getTimestampOfIndex(candles, index, period);
+export type FutureTimestampResolver = (lastTimestamp: Timestamp, offset: number, period: number) => Timestamp;
+
+export const fakeCandle = (
+	candles: Candle[],
+	index: Index,
+	period: number = DEFAULT_PERIOD,
+	futureTimestampResolver?: FutureTimestampResolver,
+): Candle => {
+	const t = getTimestampOfIndex(candles, index, period, futureTimestampResolver);
 	return {
 		id: generateCandleId(t, t),
 		hi: NaN,
@@ -45,7 +52,12 @@ export const fakeDataPoint = (
  * @param {number} [period=DEFAULT_PERIOD] - The period of the candles in milliseconds.
  * @returns {Timestamp} The timestamp of the candle at the given index or 0 if the array is empty or the index is out of bounds.
  */
-function getTimestampOfIndex(candles: DataSeriesPoint[], index: Index, period: number = DEFAULT_PERIOD): Timestamp {
+function getTimestampOfIndex(
+	candles: DataSeriesPoint[],
+	index: Index,
+	period: number = DEFAULT_PERIOD,
+	futureTimestampResolver?: FutureTimestampResolver,
+): Timestamp {
 	// Math.round: the chart-wide `round` helper truncates towards zero, which shifts every
 	// out-of-range-to-the-left index by one candle
 	const _index = Math.round(index);
@@ -54,7 +66,7 @@ function getTimestampOfIndex(candles: DataSeriesPoint[], index: Index, period: n
 	}
 	const lastCandle = lastOf(candles);
 	if (_index >= candles.length && lastCandle) {
-		return fakeTimestamp(lastCandle, candles.length - 1, _index, period);
+		return fakeTimestamp(lastCandle, candles.length - 1, _index, period, futureTimestampResolver);
 	}
 	if (_index < 0) {
 		// history before the loaded range is as gapped as the loaded range itself; searchCandleIndex
@@ -69,4 +81,10 @@ const fakeTimestamp = (
 	candleIdx: Index,
 	index: Index,
 	period: number = DEFAULT_PERIOD,
-): Timestamp => candle.timestamp + (index - (candleIdx ?? 0)) * period;
+	futureTimestampResolver?: FutureTimestampResolver,
+): Timestamp => {
+	const offset = index - (candleIdx ?? 0);
+	return futureTimestampResolver
+		? futureTimestampResolver(candle.timestamp, offset, period)
+		: candle.timestamp + offset * period;
+};

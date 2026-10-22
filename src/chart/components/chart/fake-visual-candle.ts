@@ -7,7 +7,7 @@ import { Candle, nameDirection } from '../../model/candle.model';
 import { DataSeriesPoint, VisualSeriesPoint } from '../../model/data-series.model';
 import { Index, Pixel, Unit } from '../../model/scaling/viewport.model';
 import VisualCandle from '../../model/visual-candle';
-import { DEFAULT_PERIOD, fakeCandle, fakeDataPoint } from './fake-candles';
+import { DEFAULT_PERIOD, fakeCandle, fakeDataPoint, FutureTimestampResolver } from './fake-candles';
 
 /**
  * Generates fake candle for left and right "out of data range" zones.
@@ -20,8 +20,9 @@ export const fakeVisualCandle = (
 	candleWidth: number,
 	index: Index,
 	period: number = DEFAULT_PERIOD,
+	futureTimestampResolver?: FutureTimestampResolver,
 ): VisualCandle => {
-	const candle = fakeCandle(dataPoints, index, period);
+	const candle = fakeCandle(dataPoints, index, period, futureTimestampResolver);
 	// in case we have equivolume
 	candle.volume = candleWidth;
 	let x: Pixel;

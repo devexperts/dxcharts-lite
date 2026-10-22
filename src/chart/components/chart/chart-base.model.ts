@@ -11,6 +11,7 @@ import VisualCandle from '../../model/visual-candle';
 import { CandleTimestampAnchor } from '../../chart.config';
 import { autoDetectPeriod } from '../../utils/auto-period-detector.utils';
 import { searchCandleIndex } from '../../utils/candles.utils';
+import { FutureTimestampResolver } from './fake-candles';
 import { fakeVisualCandle, fakeVisualPoint } from './fake-visual-candle';
 
 export type BaseType = 'candle' | 'point';
@@ -33,6 +34,7 @@ export class ChartBaseModel<T extends BaseType = 'point'> {
 	public readonly dataSetSubject: Subject<void> = new Subject<void>();
 	public readonly dataRemovedSubject: Subject<void> = new Subject<void>();
 	public readonly dataPrependSubject: Subject<PrependedCandlesData> = new Subject<PrependedCandlesData>();
+	public readonly futureTimestampResolverChangedSubject: Subject<void> = new Subject<void>();
 
 	/**
 	 * Mean data point width in abstract units.
@@ -48,7 +50,14 @@ export class ChartBaseModel<T extends BaseType = 'point'> {
 
 	public candleTimestampAnchor: CandleTimestampAnchor = 'open';
 
+	public futureTimestampResolver?: FutureTimestampResolver;
+
 	constructor(public type: T) {}
+
+	public setFutureTimestampResolver(resolver?: FutureTimestampResolver): void {
+		this.futureTimestampResolver = resolver;
+		this.futureTimestampResolverChangedSubject.next();
+	}
 
 	/**
 	 * For given timestamp finds the closest candle in dataset.
@@ -95,8 +104,16 @@ export class ChartBaseModel<T extends BaseType = 'point'> {
 		// TODO think maybe to create fake candles in advance, maybe this will improve performance
 		if (this.type === 'candle') {
 			// TODO how to correctly infer type?
-			// @ts-ignore
-			return fakeVisualCandle(this.mainDataPoints, this.mainVisualPoints, this.meanDataWidth, idx, this.period);
+			return fakeVisualCandle(
+				// @ts-ignore
+				this.mainDataPoints,
+				// @ts-ignore
+				this.mainVisualPoints,
+				this.meanDataWidth,
+				idx,
+				this.period,
+				this.futureTimestampResolver,
+			);
 		} else {
 			// @ts-ignore
 			return fakeVisualPoint(this.mainDataPoints, this.mainVisualPoints, this.meanDataWidth, idx, this.period);

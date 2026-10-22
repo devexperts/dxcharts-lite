@@ -52,7 +52,7 @@ import {
 } from './candle.functions';
 import { ChartBaseModel } from './chart-base.model';
 import { CandleSeries, ChartInstrument, PartialCandle } from './chart.component';
-import { fakeCandle } from './fake-candles';
+import { fakeCandle, FutureTimestampResolver } from './fake-candles';
 import { SecondaryChartColorsPool } from './secondary-chart-colors-pool';
 import { uuid } from '../../utils/uuid.utils';
 import { ONE_FRAME_MS } from '../../utils/numeric-constants.utils';
@@ -669,7 +669,12 @@ export class ChartModel extends ChartBaseElement {
 		const safeIdx = Math.max(Math.min(visualCandleSource.length - 1, candleIdx), 0);
 		if ((candleIdx < 0 || candleIdx >= visualCandleSource.length) && extrapolate) {
 			// fake candle
-			return fakeCandle(this.mainCandleSeries.dataPoints, candleIdx, this.getCandlePeriodWithFake());
+			return fakeCandle(
+				this.mainCandleSeries.dataPoints,
+				candleIdx,
+				this.getCandlePeriodWithFake(),
+				this.chartBaseModel.futureTimestampResolver,
+			);
 		} else {
 			// real candle
 			return (
@@ -929,6 +934,13 @@ export class ChartModel extends ChartBaseElement {
 		return this.chartBaseModel.period;
 	}
 
+	/**
+	 * Sets an optional resolver used to calculate timestamps for data points after the loaded range.
+	 */
+	public setFutureTimestampResolver(resolver?: FutureTimestampResolver): void {
+		this.chartBaseModel.setFutureTimestampResolver(resolver);
+	}
+
 	public setTimeBasedPeriod(timeBased: boolean): void {
 		this.chartBaseModel.timeBasedPeriod = timeBased;
 	}
@@ -1091,7 +1103,14 @@ export class ChartModel extends ChartBaseElement {
 		const append: Candle[] = [];
 		const prepend: Candle[] = [];
 		for (let i = candlesCount; i < _to; i++) {
-			append.push(fakeCandle(this.mainCandleSeries.dataPoints, i, this.getPeriod()));
+			append.push(
+				fakeCandle(
+					this.mainCandleSeries.dataPoints,
+					i,
+					this.getPeriod(),
+					this.chartBaseModel.futureTimestampResolver,
+				),
+			);
 		}
 		const toPrepend = Math.min(0, _to);
 		for (let i = from; i < toPrepend; i++) {

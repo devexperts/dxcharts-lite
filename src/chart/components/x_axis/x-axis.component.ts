@@ -117,6 +117,7 @@ export class XAxisComponent extends ChartBaseElement {
 		this.addRxSubscription(
 			merge(
 				this.chartComponent.chartModel.candlesSetSubject,
+				this.chartComponent.chartModel.chartBaseModel.futureTimestampResolverChangedSubject,
 				this.timeZoneModel.observeTimeZoneChanged(),
 			).subscribe(() => {
 				this.xAxisLabelsGenerator.generateLabels();
