@@ -199,6 +199,8 @@ export class HitTestCanvasModel extends CanvasModel {
 
 	protected curImgData: Uint8ClampedArray = new Uint8ClampedArray(4);
 	protected prevAnimationFrameId = -1;
+	protected prevPixelX = NaN;
+	protected prevPixelY = NaN;
 	/**
 	 * Retrieves the pixel data at the specified coordinates.
 	 *
@@ -209,10 +211,16 @@ export class HitTestCanvasModel extends CanvasModel {
 	 */
 	protected getPixel(x: number, y: number): Uint8ClampedArray {
 		const dpr = window.devicePixelRatio;
-		// it's heavy operation, so use cached value if possible
-		if (this.prevAnimationFrameId !== animationFrameId) {
+		// it's heavy operation, so use cached value if possible.
+		// The cache key must include the coordinates: an idle chart schedules no frames,
+		// so the frame id alone would return the pixel of a previous cursor position.
+		const isCached =
+			this.prevAnimationFrameId === animationFrameId && this.prevPixelX === x && this.prevPixelY === y;
+		if (!isCached) {
 			this.curImgData = this.ctx.getImageData(x * dpr, y * dpr, 1, 1).data;
 			this.prevAnimationFrameId = animationFrameId;
+			this.prevPixelX = x;
+			this.prevPixelY = y;
 		}
 		return this.curImgData;
 	}
