@@ -246,12 +246,66 @@ export const extrapolateTimestampBeforeFirst = (
 	return timestampOfSlotOrdinal(grid.weekOffsets, slotOrdinalOf(grid.weekOffsets, first) - slots);
 };
 
+type FutureTimestampResolver = (lastTimestamp: number, offset: number, period: number) => number;
+
+interface CandleIndexSearchOptions {
+	extrapolate?: boolean;
+	isDaysPeriod?: boolean;
+	candleTimestampAnchor?: CandleTimestampAnchor;
+	futureTimestampResolver?: FutureTimestampResolver;
+	futurePeriodMs?: number;
+}
+
+// Limits how many times the estimated future candle offset can be doubled
+// when searching for the target timestamp, preventing excessive expansions
+// if the timestamp cannot be reached.
+const MAX_FUTURE_OFFSET_EXPANSIONS = 32;
+
+const indexAfterLastCandle = (
+	candlesLength: number,
+	lastTimestamp: number,
+	timestamp: number,
+	periodMs: number,
+	resolveFutureTimestamp?: FutureTimestampResolver,
+): number => {
+	const lastIndex = candlesLength - 1;
+	if (!Number.isFinite(periodMs) || periodMs <= 0 || !Number.isFinite(timestamp)) {
+		return lastIndex;
+	}
+	const distance = timestamp - lastTimestamp;
+	const linearOffset = Math.ceil(distance / periodMs);
+	if (!Number.isFinite(linearOffset) || linearOffset <= 0 || resolveFutureTimestamp === undefined) {
+		return lastIndex + (Number.isFinite(linearOffset) && linearOffset > 0 ? linearOffset : 0);
+	}
+
+	let hi = linearOffset;
+	let expansions = 0;
+	while (
+		resolveFutureTimestamp(lastTimestamp, hi, periodMs) < timestamp &&
+		expansions < MAX_FUTURE_OFFSET_EXPANSIONS
+	) {
+		if (hi >= Number.MAX_SAFE_INTEGER / 2) {
+			break;
+		}
+		hi *= 2;
+		expansions++;
+	}
+
+	let lo = 1;
+	while (lo < hi) {
+		const mid = Math.floor((lo + hi) / 2);
+		if (resolveFutureTimestamp(lastTimestamp, mid, periodMs) < timestamp) {
+			lo = mid + 1;
+		} else {
+			hi = mid;
+		}
+	}
+	return lastIndex + lo;
+};
+
 const searchOpenTimeCandleIndex = (
 	rawTimestamp: number,
-	options: {
-		extrapolate?: boolean;
-		isDaysPeriod?: boolean;
-	} = {},
+	options: CandleIndexSearchOptions = {},
 	candles: DataSeriesPoint[],
 	periodMs = 1000,
 ): BinarySearchResult => {
@@ -263,17 +317,19 @@ const searchOpenTimeCandleIndex = (
 	const lastTimestamp = getDaysOnlyTimestamp(lastOf(candles)?.timestamp ?? 0);
 
 	if (timestamp > lastTimestamp) {
-		// TODO rework the code below, it looks very very sus ( ≖.≖)
 		if (shouldExtrapolate) {
-			// div by 1000 because periodDuration is in seconds
 			return {
-				// -1 to skip fake candle and get the last existing/visible one if reached last index
-				index: candles.length - 1 + Math.ceil((timestamp - lastTimestamp) / periodMs),
+				index: indexAfterLastCandle(
+					candles.length,
+					lastTimestamp,
+					timestamp,
+					options.futurePeriodMs ?? periodMs,
+					options.futureTimestampResolver,
+				),
 				exact: true,
 			};
 		} else {
 			return {
-				// -1 to skip fake candle and get the last existing/visible one if reached last index
 				index: candles.length - 1,
 				exact: true,
 			};
@@ -297,10 +353,7 @@ const searchOpenTimeCandleIndex = (
 
 const searchCloseTimeCandleIndex = (
 	rawTimestamp: number,
-	options: {
-		extrapolate?: boolean;
-		isDaysPeriod?: boolean;
-	} = {},
+	options: CandleIndexSearchOptions = {},
 	candles: DataSeriesPoint[],
 	periodMs = 1000,
 ): BinarySearchResult => {
@@ -322,7 +375,13 @@ const searchCloseTimeCandleIndex = (
 	if (timestamp > lastTimestamp) {
 		if (shouldExtrapolate) {
 			return {
-				index: candles.length - 1 + Math.ceil((timestamp - lastTimestamp) / periodMs),
+				index: indexAfterLastCandle(
+					candles.length,
+					lastTimestamp,
+					timestamp,
+					options.futurePeriodMs ?? periodMs,
+					options.futureTimestampResolver,
+				),
 				exact: true,
 			};
 		}
@@ -373,11 +432,7 @@ const searchCloseTimeCandleIndex = (
 
 export const searchCandleIndex = (
 	rawTimestamp: number,
-	options: {
-		extrapolate?: boolean;
-		isDaysPeriod?: boolean;
-		candleTimestampAnchor?: CandleTimestampAnchor;
-	} = {},
+	options: CandleIndexSearchOptions = {},
 	candles: DataSeriesPoint[],
 	periodMs = 1000,
 ): BinarySearchResult => {

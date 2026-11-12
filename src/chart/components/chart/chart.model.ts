@@ -697,7 +697,14 @@ export class ChartModel extends ChartBaseElement {
 		selectedCandleSeries: CandleSeriesModel = this.mainCandleSeries,
 	): VisualCandle {
 		const dataPointsSource = selectedCandleSeries.dataPoints;
-		return this.chartBaseModel.dataFromTimestamp(timestamp, options, dataPointsSource);
+		return this.chartBaseModel.dataFromTimestamp(
+			timestamp,
+			{
+				...options,
+				futurePeriodMs: this.getCandlePeriodWithFake(),
+			},
+			dataPointsSource,
+		);
 	}
 
 	/**
@@ -942,7 +949,13 @@ export class ChartModel extends ChartBaseElement {
 	}
 
 	public setTimeBasedPeriod(timeBased: boolean): void {
+		if (this.chartBaseModel.timeBasedPeriod === timeBased) {
+			return;
+		}
 		this.chartBaseModel.timeBasedPeriod = timeBased;
+		// Tick and range candles use a fixed future spacing. Listeners refresh anything
+		// anchored past the last candle from this subject.
+		this.chartBaseModel.futureTimestampResolverChangedSubject.next();
 	}
 
 	public isTimeBasedPeriod(): boolean {

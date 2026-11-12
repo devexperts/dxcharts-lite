@@ -69,12 +69,17 @@ export class ChartBaseModel<T extends BaseType = 'point'> {
 		options: {
 			extrapolate: boolean;
 			isDaysPeriod?: boolean;
+			futurePeriodMs?: number;
 		} = { extrapolate: true },
 		selectedDataPoints: DataPoint<T>[] = this.mainDataPoints,
 	): VisualPoint<T> {
 		const result = searchCandleIndex(
 			timestamp,
-			{ ...options, candleTimestampAnchor: this.candleTimestampAnchor },
+			{
+				...options,
+				candleTimestampAnchor: this.candleTimestampAnchor,
+				futureTimestampResolver: this.futureTimestampResolver,
+			},
 			selectedDataPoints,
 			this.period,
 		);
