@@ -145,3 +145,17 @@ export const precisionsToIncrement = (price: number, precisions: number[]) => {
 	const precision = lastOf(precisions) ?? 1;
 	return Math.pow(10, -precision);
 };
+
+/**
+ * Returns the smallest price increment described by precisions.
+ * Precisions are stored as [precision, price, precision, price, ..., precision], so only even positions are checked.
+ * Unlike an increment at some price, this value doesn't change while the instrument stays the same.
+ */
+export const precisionsToMinIncrement = (precisions: number[]): number => {
+	const rangePrecisions = precisions.filter((precision, idx) => idx % 2 === 0 && Number.isFinite(precision));
+	if (rangePrecisions.length === 0) {
+		return PriceIncrementsUtils.DEFAULT_INCREMENT;
+	}
+	const maxPrecision = Math.min(Math.round(Math.max(...rangePrecisions)), PriceIncrementsUtils.MAXIMUM_PRECISION);
+	return Math.pow(10, -maxPrecision);
+};

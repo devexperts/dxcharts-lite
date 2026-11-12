@@ -21,7 +21,8 @@ import {
 } from '../../../model/data-series.model';
 import { ScaleModel } from '../../../model/scale.model';
 import { HighLowProvider, mergeHighLow } from '../../../model/scaling/auto-scale.model';
-import { Pixel, Price, Unit } from '../../../model/scaling/viewport.model';
+import { DEFAULT_SYMLOG_LINEAR_THRESHOLD, Pixel, Price, Unit } from '../../../model/scaling/viewport.model';
+import { precisionsToMinIncrement } from '../../../utils/price-increments.utils';
 import { uuid } from '../../../utils/uuid.utils';
 import { ChartBaseModel } from '../../chart/chart-base.model';
 import { createYExtentFormatters, FormatterOptions } from '../../chart/price-formatters/price.formatter';
@@ -108,6 +109,16 @@ export class YExtentComponent extends ChartBaseElement {
 
 	public getBaseline() {
 		return this.mainDataSeries?.getBaseline() ?? 1;
+	}
+
+	/**
+	 * Returns the half-width of the linear zone around zero for the logarithmic axis type.
+	 * It's the minimal price increment of the main data series, so every series of this extent shares it.
+	 */
+	public getLogLinearThreshold(): Price {
+		return this.mainDataSeries
+			? precisionsToMinIncrement(this.mainDataSeries.pricePrecisions)
+			: DEFAULT_SYMLOG_LINEAR_THRESHOLD;
 	}
 
 	private toVisualPoints = (points: DataSeriesPoint[]): VisualSeriesPoint[] =>

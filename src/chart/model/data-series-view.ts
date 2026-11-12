@@ -13,9 +13,10 @@ import {
 	Price,
 	Unit,
 	Viewable,
-	calcLogValue,
-	logValueToUnit,
+	DEFAULT_SYMLOG_LINEAR_THRESHOLD,
+	calcSymlogValue,
 	percentToUnit,
+	symlogValueToPrice,
 	unitToPercent,
 } from './scaling/viewport.model';
 
@@ -79,6 +80,8 @@ export class DataSeriesView implements Viewable {
 		private scale: ScaleModel,
 		private getAxisType: () => PriceAxisType,
 		private getBaseline: (idx?: Index) => Unit,
+		// must be the same for all series of one scale, otherwise equal prices get different pixels
+		private getLogLinearThreshold: () => Price = () => DEFAULT_SYMLOG_LINEAR_THRESHOLD,
 	) {
 		this.percentAnimationHandler = new PercentScaleAnimationHandler(this.scale, this.dataSeries);
 	}
@@ -104,9 +107,7 @@ export class DataSeriesView implements Viewable {
 				const baseline = this.percentAnimationHandler.getBaselineForPercent(getBaseline);
 				return unitToPercent(value, baseline);
 			case 'logarithmic':
-				// TODO: temporary fix for dataseries with negative values, think about the requirements for these cases
-				// should probably not allow to switch to log values at all, or just keep it as it is
-				return value <= 0 ? value : calcLogValue(value);
+				return calcSymlogValue(value, this.getLogLinearThreshold());
 			case 'regular':
 				return value;
 		}
@@ -145,7 +146,7 @@ export class DataSeriesView implements Viewable {
 			case 'percent':
 				return percentToUnit(unit, this.getBaseline());
 			case 'logarithmic':
-				return logValueToUnit(unit);
+				return symlogValueToPrice(unit, this.getLogLinearThreshold());
 			case 'regular':
 				return unit;
 		}

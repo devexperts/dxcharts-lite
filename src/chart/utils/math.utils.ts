@@ -188,3 +188,17 @@ export function countDecimalPlaces(number: number): number {
 export const replaceMinusSign = (stringValue: string) => {
 	return stringValue.replace(TRUE_MINUS_SIGN, MINUS_SIGN);
 };
+
+const NON_ZERO_DIGIT_REGEX = /[1-9]/;
+
+/**
+ * Removes the leading minus from a formatted number which is rounded to zero, i.e. "-0.0000" becomes "0.0000".
+ * Formatted numbers with at least one non-zero digit are returned as is.
+ */
+export const removeNegativeZeroSign = (stringValue: string) => {
+	if (NON_ZERO_DIGIT_REGEX.test(stringValue)) {
+		return stringValue;
+	}
+	const hasLeadingMinus = stringValue.startsWith(TRUE_MINUS_SIGN) || stringValue.startsWith(MINUS_SIGN);
+	return hasLeadingMinus ? stringValue.slice(1) : stringValue;
+};

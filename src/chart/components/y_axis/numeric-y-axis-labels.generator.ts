@@ -5,7 +5,7 @@
  */
 import { YAxisConfig, YAxisConfigTreasuryFormat } from '../../chart.config';
 import { DataSeriesModel } from '../../model/data-series.model';
-import { ViewportModel } from '../../model/scaling/viewport.model';
+import { Price, ViewportModel } from '../../model/scaling/viewport.model';
 import { lastOf } from '../../utils/array.utils';
 import { precisionsToIncrement } from '../../utils/price-increments.utils';
 import { TREASURY_32ND } from '../chart/price-formatters/treasury-price.formatter';
@@ -43,6 +43,10 @@ export class NumericYAxisLabelsGenerator extends NumericAxisLabelsGenerator {
 			(maxLengthText, label) => (label.text.length > maxLengthText.length ? label.text : maxLengthText),
 			'',
 		);
+	}
+
+	protected getLogLinearThreshold(): Price {
+		return this.dataSeriesProvider()?.extentComponent.getLogLinearThreshold() ?? super.getLogLinearThreshold();
 	}
 
 	public updateTreasuryFormat(treasuryFormat: YAxisConfigTreasuryFormat) {

@@ -67,6 +67,42 @@ export const calcLogValue = (value: Price): LogValue => Math.log2(value);
 export const logValueToUnit = (logValue: LogValue) => Math.pow(2, logValue);
 
 /**
+ * Default half-width of the zone around zero where the logarithmic axis behaves linearly.
+ * A logarithm is undefined at zero and below, so the axis uses a symmetric logarithm instead:
+ * prices far above the threshold are spaced exactly as on a log2 axis,
+ * prices near zero are spaced linearly, and negative prices mirror positive ones through zero.
+ * A smaller threshold keeps tiny prices logarithmic but stretches the area around zero.
+ * The actual threshold of a scale is the minimal price increment of its main data series,
+ * so this value is used only when there is no series to take the increment from.
+ */
+export const DEFAULT_SYMLOG_LINEAR_THRESHOLD: Price = 0.01;
+
+/**
+ * Logarithmic axis unit for any real price. Monotonic and invertible on the whole number line,
+ * unit 0 corresponds to price 0.
+ * All conversions on the same scale must use the same threshold.
+ */
+export const calcSymlogValue = (value: Price, linearThreshold: Price = DEFAULT_SYMLOG_LINEAR_THRESHOLD): LogValue => {
+	if (value === 0) {
+		return 0;
+	}
+	const magnitude = Math.log1p(Math.abs(value) / linearThreshold) / Math.LN2;
+	return value < 0 ? -magnitude : magnitude;
+};
+
+/** Inverse of {@link calcSymlogValue}. */
+export const symlogValueToPrice = (
+	logValue: LogValue,
+	linearThreshold: Price = DEFAULT_SYMLOG_LINEAR_THRESHOLD,
+): Price => {
+	if (logValue === 0) {
+		return 0;
+	}
+	const magnitude = linearThreshold * Math.expm1(Math.abs(logValue) * Math.LN2);
+	return logValue < 0 ? -magnitude : magnitude;
+};
+
+/**
  * This interface describes chart entity which transforms some units to pixel values.
  * We need to separate this interface and viewport-model.
  * Viewport model describes piece of chart viewport:

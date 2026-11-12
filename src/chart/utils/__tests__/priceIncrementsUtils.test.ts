@@ -3,7 +3,7 @@
  * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
  * If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
-import { PriceIncrementsUtils } from '../price-increments.utils';
+import { PriceIncrementsUtils, precisionsToMinIncrement } from '../price-increments.utils';
 
 describe('PriceIncrementsUtils', () => {
 	describe('autoDetectIncrementOfValueRange', () => {
@@ -31,5 +31,22 @@ describe('PriceIncrementsUtils', () => {
 			const result = PriceIncrementsUtils.autoDetectIncrementOfValueRange(0.0018);
 			expect(result).toBeCloseTo(0.00001, 10);
 		});
+	});
+});
+
+describe('precisionsToMinIncrement', () => {
+	it('returns the increment of a single precision', () => {
+		expect(precisionsToMinIncrement([2])).toBeCloseTo(0.01, 10);
+		expect(precisionsToMinIncrement([8])).toBeCloseTo(0.00000001, 10);
+		expect(precisionsToMinIncrement([0])).toBe(1);
+	});
+
+	it('picks the smallest increment among price ranges and ignores range bounds', () => {
+		// precision 4 below price 1, precision 2 below price 100, precision 0 above
+		expect(precisionsToMinIncrement([4, 1, 2, 100, 0])).toBeCloseTo(0.0001, 10);
+	});
+
+	it('falls back to the default increment for empty precisions', () => {
+		expect(precisionsToMinIncrement([])).toBe(PriceIncrementsUtils.DEFAULT_INCREMENT);
 	});
 });

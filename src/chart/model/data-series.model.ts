@@ -156,6 +156,7 @@ export class DataSeriesModel<
 			this.scale,
 			() => this.extentComponent.yAxis.getAxisType(),
 			this.getBaseline,
+			() => this.extentComponent.getLogLinearThreshold(),
 		);
 		this.yAxisLabelProvider = new DataSeriesYAxisLabelsProvider(
 			this,
@@ -229,6 +230,7 @@ export class DataSeriesModel<
 			this.scale,
 			() => this.extentComponent.yAxis.getAxisType(),
 			this.getBaseline,
+			() => this.extentComponent.getLogLinearThreshold(),
 		);
 		this.yAxisLabelProvider.yAxisBoundsProvider = extent.getYAxisBounds;
 		this.yAxisLabelProvider.axisState = extent.yAxis?.state;
