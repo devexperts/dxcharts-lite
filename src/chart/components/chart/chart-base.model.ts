@@ -42,9 +42,21 @@ export class ChartBaseModel<T extends BaseType = 'point'> {
 	public meanDataWidth = 1;
 
 	/**
-	 * Candles aggregation period in ms. Required for future candles calculation.
+	 * Aggregation period in ms when the host has set one, otherwise the gap detected from timestamps.
+	 * Session highlights and `getPeriod()` use this value.
 	 */
 	public period = 1;
+
+	/**
+	 * Aggregation period from the host. Kept across data updates so a sparse gap cannot replace it.
+	 */
+	private explicitPeriod?: number;
+
+	/**
+	 * Most frequent gap between bars. Axis formatting uses this so a 4-hour series with one bar
+	 * per day still labels like a daily chart.
+	 */
+	private detectedPeriod?: number;
 
 	public timeBasedPeriod = true;
 
@@ -87,11 +99,44 @@ export class ChartBaseModel<T extends BaseType = 'point'> {
 	}
 
 	/**
-	 * Recalculates the period of the main candle series based on the data points.
-	 * If a period is detected, it is set as the new period.
+	 * Records the aggregation period from the host and uses it as `period`.
+	 * The detected gap is remembered separately for axis formatting.
+	 */
+	public setPeriod(period: number): void {
+		if (!(period > 0)) {
+			return;
+		}
+		this.explicitPeriod = period;
+		this.period = period;
+	}
+
+	/**
+	 * Period for deciding which session a candle belongs to.
+	 * The aggregation wins. Without one, the detected gap is used.
+	 */
+	public getSessionPeriod(): number {
+		return this.explicitPeriod ?? this.period;
+	}
+
+	/**
+	 * Most frequent gap between loaded bars. Falls back to `period` before any bars exist.
+	 */
+	public getDetectedPeriod(): number {
+		return this.detectedPeriod ?? this.period;
+	}
+
+	/**
+	 * Remembers the most frequent timestamp gap and keeps an explicit aggregation in `period`.
 	 */
 	recalculatePeriod() {
 		const naivePeriod = autoDetectPeriod(this.mainDataPoints);
+		if (naivePeriod) {
+			this.detectedPeriod = naivePeriod;
+		}
+		if (this.explicitPeriod !== undefined) {
+			this.period = this.explicitPeriod;
+			return;
+		}
 		if (naivePeriod) {
 			this.period = naivePeriod;
 		}

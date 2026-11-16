@@ -942,6 +942,22 @@ export class ChartModel extends ChartBaseElement {
 	}
 
 	/**
+	 * Sets the aggregation period. This is what `getPeriod()` returns after the next data update.
+	 * Axis label formatting keeps using the gap detected from bar timestamps.
+	 * @param period - period in ms for time series, or the bar size for tick and range series
+	 */
+	public setPeriod(period: number): void {
+		this.chartBaseModel.setPeriod(period);
+	}
+
+	/**
+	 * Most frequent gap between loaded bars, in the same units as `getPeriod()`.
+	 */
+	public getDetectedPeriod(): number {
+		return this.chartBaseModel.getDetectedPeriod();
+	}
+
+	/**
 	 * Sets an optional resolver used to calculate timestamps for data points after the loaded range.
 	 */
 	public setFutureTimestampResolver(resolver?: FutureTimestampResolver): void {
@@ -964,7 +980,7 @@ export class ChartModel extends ChartBaseElement {
 
 	public getCandlePeriodWithFake(): number {
 		if (this.isTimeBasedPeriod() || !this.config.components.xAxis.showNonTimeBasedFutureLabels) {
-			return this.getPeriod();
+			return this.getDetectedPeriod();
 		}
 		const parsed = parseTimeFormatsFromKey('minute_1');
 		if (parsed && parsed.key === 'minute' && 'value' in parsed) {

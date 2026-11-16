@@ -75,7 +75,9 @@ export class HighlightsDrawer implements Drawer {
 						ctx.strokeStyle = strokeStyle;
 						items.forEach(item => {
 							const anchor = this.chartModel.getCandleTimestampAnchor();
-							const periodMs = this.chartModel.chartBaseModel.period;
+							// Aggregation, not the detected gap. A sparse close is `close - gap` ago,
+							// which lands regular-hours bars in the pre-market or after-market band.
+							const periodMs = this.chartModel.chartBaseModel.getSessionPeriod();
 							const candles = this.chartModel.getCandles();
 							const inRange = findCandleIndicesInHighlight(candles, item.from, item.to, periodMs, anchor);
 							const highlightFromX = this.getHighlightBoundaryX(item.from, anchor);

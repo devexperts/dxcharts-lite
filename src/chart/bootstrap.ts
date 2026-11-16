@@ -612,7 +612,7 @@ export default class ChartBootstrap {
 		const re = new RegExp('HH|H|mm|m|s|ss|sss|SSS');
 		return {
 			pattern: 'MM/dd/YY',
-			test: (pattern: string) => re.test(pattern) && (chartModel.getPeriod() || 0) >= 86400,
+			test: (pattern: string) => re.test(pattern) && (chartModel.getDetectedPeriod() || 0) >= 86400,
 		};
 	}
 

@@ -72,5 +72,24 @@ describe('highlights.utils', () => {
 			const result = findCandleIndicesInHighlight(candles, narrowFrom, narrowTo, PERIOD_15M, 'close');
 			expect(result).toBeNull();
 		});
+
+		it('does not put a regular-hours close into pre-market when the previous bar is far away', () => {
+			const period5m = 5 * 60 * 1000;
+			const sparse = [candle(t(8, 45) - 26 * 60 * 60 * 1000), candle(t(8, 45))];
+			const preMarketFrom = t(6, 30);
+			const preMarketTo = t(8, 25);
+
+			const withAggregation = findCandleIndicesInHighlight(sparse, preMarketFrom, preMarketTo, period5m, 'close');
+			const withGuessedGap = findCandleIndicesInHighlight(
+				sparse,
+				preMarketFrom,
+				preMarketTo,
+				115 * 60 * 1000,
+				'close',
+			);
+
+			expect(withAggregation).toBeNull();
+			expect(withGuessedGap).toEqual({ startIdx: 1, endIdx: 1 });
+		});
 	});
 });
