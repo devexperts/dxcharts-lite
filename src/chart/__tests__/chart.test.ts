@@ -52,6 +52,81 @@ describe('chart', () => {
 		await new Promise(done => setTimeout(done, 100));
 	});
 
+	describe('setTreasuryFormat', () => {
+		it('should rebuild the current hover so its formatted values follow the new format', async () => {
+			const chart = createChart(document.createElement('div'));
+			chart.setData({ candles: [candle(1, 462), candle(2, 462.25)] });
+			await new Promise(done => setTimeout(done, 100));
+			const lastCandle = chart.chartModel.getLastVisualCandle();
+			if (lastCandle === undefined) {
+				throw new Error('last visual candle is expected');
+			}
+			chart.hover.createAndFireHoverFromCandle(lastCandle);
+			const hoverBefore = chart.hover.hover;
+
+			chart.setTreasuryFormat({ enabled: true, format: 'grain' });
+
+			expect(chart.hover.hover).not.toBe(hoverBefore);
+			expect(chart.hover.hover?.candleHover?.closeFormatted).toBe('462 2/8');
+		});
+
+		it('should drop cached price scale labels and redraw, as the viewport stays the same', async () => {
+			const chart = createChart(document.createElement('div'));
+			chart.setData({ candles: [candle(1, 462), candle(2, 462.25)] });
+			await new Promise(done => setTimeout(done, 100));
+			const invalidateSpies = chart.paneManager.yExtents.map(extent =>
+				jest.spyOn(extent.yAxis.model.labelsGenerator.labelsCache, 'invalidate'),
+			);
+			const fireDraw = jest.spyOn(chart.bus, 'fireDraw');
+
+			chart.setTreasuryFormat({ enabled: true, format: 'grain' });
+
+			expect(invalidateSpies.length).toBeGreaterThan(0);
+			invalidateSpies.forEach(spy => expect(spy).toHaveBeenCalled());
+			expect(fireDraw).toHaveBeenCalled();
+		});
+
+		it('should notify about the changed format', () => {
+			const chart = createChart(document.createElement('div'));
+			const formats: unknown[] = [];
+			chart.treasuryFormatChangedSubject.subscribe(format => formats.push(format));
+
+			chart.setTreasuryFormat({ enabled: true, format: 'grain' });
+
+			expect(formats).toEqual([{ enabled: true, format: 'grain' }]);
+		});
+
+		it('should not create a hover when there is none', async () => {
+			const chart = createChart(document.createElement('div'));
+			chart.setData({ candles: [candle(1, 462), candle(2, 462.25)] });
+			await new Promise(done => setTimeout(done, 100));
+			chart.hover.hoverSubject.next(null);
+
+			chart.setTreasuryFormat({ enabled: true, format: 'grain' });
+
+			expect(chart.hover.hover).toBeNull();
+		});
+	});
+
+	describe('hover without a pointer', () => {
+		it('should move to a newly added candle and keep following its updates', async () => {
+			const chart = createChart(document.createElement('div'));
+			chart.setData({ candles: [candle(1_000, 462), candle(2_000, 462.25)] });
+			await new Promise(done => setTimeout(done, 100));
+			const lastCandle = chart.chartModel.getLastVisualCandle();
+			if (lastCandle === undefined) {
+				throw new Error('last visual candle is expected');
+			}
+			chart.hover.createAndFireHoverFromCandle(lastCandle);
+
+			chart.updateData({ candles: [candle(3_000, 463)] });
+			expect(chart.hover.hover?.candleHover?.close).toBe(463);
+
+			chart.updateData({ candles: [candle(3_000, 464)] });
+			expect(chart.hover.hover?.candleHover?.close).toBe(464);
+		});
+	});
+
 	describe('updateData (in-range inserts)', () => {
 		let warnSpy: jest.SpiedFunction<typeof console.warn>;
 

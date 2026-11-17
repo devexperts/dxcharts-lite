@@ -121,8 +121,17 @@ export class HoverProducerComponent extends ChartBaseElement {
 		this.addRxSubscription(
 			this.chartModel.candlesUpdatedSubject.subscribe(() => {
 				const lastCandle = this.chartModel.getLastVisualCandle();
-				if (this.hover !== null && lastCandle !== undefined && this.isHoverOnFormingOrFutureBar()) {
+				if (this.hover === null || lastCandle === undefined) {
+					return;
+				}
+				if (this.isHoverOnFormingOrFutureBar()) {
 					this.updateHover(lastCandle);
+					return;
+				}
+				// without a pointer the hover is a snapshot of the last candle, so it has to move to a newly added one,
+				// otherwise it stays on the previous bar and stops following live updates
+				if (!this.hasPointerHover()) {
+					this.createAndFireHoverFromCandle(lastCandle);
 				}
 			}),
 		);
@@ -385,6 +394,13 @@ export class HoverProducerComponent extends ChartBaseElement {
 		if (updatedHover) {
 			this.fireHover(updatedHover);
 		}
+	}
+
+	/** The hover comes from a pointer (mouse or touch crosshair), not from the last candle snapshot. */
+	private hasPointerHover(): boolean {
+		return (
+			this.crossEventProducer.crossSubject.getValue() !== null || this.crossEventProducer.crossToolHover !== null
+		);
 	}
 
 	/** Crosshair on the forming bar or empty future slots — legend should track live last-bar updates. */

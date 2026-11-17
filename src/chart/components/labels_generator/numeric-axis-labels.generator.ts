@@ -18,7 +18,7 @@ import { AnimationFrameCache } from '../../utils/performance/animation-frame-cac
 import { identity } from '../../utils/function.utils';
 import { replaceMinusSign, removeNegativeZeroSign, MathUtils } from '../../utils/math.utils';
 import { PriceIncrementsUtils } from '../../utils/price-increments.utils';
-import { TREASURY_32ND } from '../chart/price-formatters/treasury-price.formatter';
+import { fractionalPriceIncrement, resolvePriceFormat } from '../chart/price-formatters/treasury-price.formatter';
 import { YAxisConfig, YAxisConfigTreasuryFormat } from '../../chart.config';
 
 export type PriceAxisType = 'regular' | 'percent' | 'logarithmic';
@@ -193,9 +193,9 @@ export class NumericAxisLabelsGenerator implements LabelsGenerator {
 		}
 		// auto-generated increment
 		if (!isNaN(valueLength)) {
-			const calculatedIncrement = this.treasuryFormat?.enabled
-				? TREASURY_32ND
-				: PriceIncrementsUtils.autoDetectIncrementOfValueRange(valueLength);
+			const calculatedIncrement =
+				fractionalPriceIncrement(resolvePriceFormat(this.treasuryFormat)) ??
+				PriceIncrementsUtils.autoDetectIncrementOfValueRange(valueLength);
 			return this.adjustIncrementOnAxisType(calculatedIncrement);
 		}
 		return this.adjustIncrementOnAxisType(DEFAULT_REGULAR_INCREMENT);

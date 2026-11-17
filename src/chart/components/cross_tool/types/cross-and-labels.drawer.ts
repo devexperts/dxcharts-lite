@@ -6,6 +6,7 @@
 import { CanvasBoundsContainer, CanvasElement, X_AXIS_MOBILE_PADDING } from '../../../canvas/canvas-bounds-container';
 import { FullChartConfig } from '../../../chart.config';
 import { avoidAntialiasing, drawRoundedRect } from '../../../utils/canvas/canvas-drawing-functions.utils';
+import { replaceMinusSign } from '../../../utils/math.utils';
 import { PaneManager } from '../../pane/pane-manager.component';
 import { priceLabelDrawersMap } from '../../y_axis/price_labels/price-label.drawer';
 import { CrossToolTypeDrawer } from '../cross-tool.drawer';
@@ -142,7 +143,7 @@ export class CrossAndLabelsDrawerType implements CrossToolTypeDrawer {
 			}
 			for (const extent of pane.yExtentComponents) {
 				const price = extent.regularValueFromY(y);
-				const label = extent.valueFormatter(price, { withThousandsSeparator: true });
+				const label = replaceMinusSign(extent.valueFormatter(price, { withThousandsSeparator: true }));
 				const bounds = this.canvasBoundsContainer.getBounds(
 					CanvasElement.PANE_UUID_Y_AXIS(pane.uuid, extent.idx),
 				);

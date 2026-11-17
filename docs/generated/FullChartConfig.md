@@ -138,7 +138,7 @@ You can make it smaller to fit more labels on Y axis. Or less to fit less labels
 |`labelBoxMargin`||`{ top: number; bottom: number; end: number; start: number; }`|
 |`fontSize`||`number`|
 |`fontFamily`||`string`|
-|`treasuryFormat`|Treasury format for price values (1/32 tick format for bonds)|[`YAxisConfigTreasuryFormat`](#yaxisconfigtreasuryformat)|
+|`treasuryFormat`|Fractional price format. When disabled, prices are decimal. "treasury" prints 32nds (132'02). "grain" prints eighths (132 4/8).|[`YAxisConfigTreasuryFormat`](#yaxisconfigtreasuryformat)|
 
 ### `YAxisLabels`
 
@@ -152,11 +152,13 @@ Configures the labels on Y axis.
 
 ### `YAxisConfigTreasuryFormat`
 
-Treasury format for price values (1/32 tick format for bonds)
+Fractional price format. When disabled, prices are decimal.
+"treasury" prints 32nds (132'02). "grain" prints eighths (132 4/8).
 
-| Property  | Description | Type      |
-| --------- | ----------- | --------- |
-| `enabled` |             | `boolean` |
+| Property  | Description                                                                                               | Type                    |
+| --------- | --------------------------------------------------------------------------------------------------------- | ----------------------- |
+| `enabled` |                                                                                                           | `boolean`               |
+| `format`  | Applies only when enabled. Defaults to "treasury". "treasury" prints prices in 32nds. "grain" in eighths. | `"treasury" \| "grain"` |
 
 ### `GridComponentConfig`
 

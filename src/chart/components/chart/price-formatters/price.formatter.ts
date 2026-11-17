@@ -11,7 +11,7 @@ import { PriceIncrementsUtils } from '../../../utils/price-increments.utils';
 import { MINUS_SIGN } from '../../../utils/symbol-constants';
 import { YExtentComponent } from '../../pane/extent/y-extent-component';
 import { YExtentFormatters } from '../../pane/pane.component';
-import { treasuryPriceFormatter } from './treasury-price.formatter';
+import { grainPriceFormatter, resolvePriceFormat, treasuryPriceFormatter } from './treasury-price.formatter';
 
 export interface FormatterOptions {
 	withDecimalSeparator?: boolean;
@@ -46,17 +46,24 @@ export const createRegularPriceFormatter =
 			);
 		};
 
-		const treasuryFormatConfig = config.treasuryFormat;
-		if (treasuryFormatConfig && treasuryFormatConfig.enabled) {
+		const [mainDataSeries] = extent.dataSeries;
+		const precision =
+			mainDataSeries !== undefined
+				? PriceIncrementsUtils.getPricePrecision(checkedValue, mainDataSeries.pricePrecisions)
+				: undefined;
+		const priceFormat = resolvePriceFormat(config.treasuryFormat);
+		if (priceFormat === 'treasury') {
 			return treasuryPriceFormatter(
 				checkedValue,
 				withThousandsSeparator ? separators.thousandsSeparator : undefined,
+				precision,
 			);
 		}
+		if (priceFormat === 'grain') {
+			return grainPriceFormatter(checkedValue);
+		}
 
-		const [mainDataSeries] = extent.dataSeries;
-		if (mainDataSeries !== undefined) {
-			const precision = PriceIncrementsUtils.getPricePrecision(checkedValue, mainDataSeries.pricePrecisions);
+		if (precision !== undefined) {
 			if (Math.abs(checkedValue) >= 1000) {
 				return formatWithIntlSeparators(precision);
 			}

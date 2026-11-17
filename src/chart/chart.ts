@@ -3,6 +3,7 @@
  * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
  * If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
+import { Subject } from 'rxjs';
 import ChartBootstrap from './bootstrap';
 import { BarType, PartialChartConfig, YAxisConfigTreasuryFormat } from './chart.config';
 import { CandleSeries } from './components/chart/chart.component';
@@ -27,6 +28,11 @@ export class Chart extends ChartBootstrap {
 	public panning = this.chartPanComponent;
 	public bounds = this.canvasBoundsContainer;
 	public hover = this.hoverProducer;
+	/**
+	 * Fires after the price format is changed with setTreasuryFormat.
+	 * Use it to refresh price texts which were formatted outside of the chart.
+	 */
+	public treasuryFormatChangedSubject = new Subject<YAxisConfigTreasuryFormat>();
 
 	constructor(element: HTMLElement, config: PartialChartConfig = {}) {
 		super(element, config);
@@ -121,10 +127,21 @@ export class Chart extends ChartBootstrap {
 		this.config.components.yAxis.treasuryFormat = treasuryFormat;
 		this.paneManager.yExtents.forEach(ext => {
 			ext.yAxis.model.labelsGenerator.updateTreasuryFormat(treasuryFormat);
-			ext.yAxis.model.labelsGenerator.doGenerateLabels();
 			ext.yAxis.model.fancyLabelsModel.updateLabels(true);
-			ext.yAxis.model.baseLabelsModel.updateLabels();
+			// the viewport is the same, so cached labels have to be dropped explicitly to get the new format
+			ext.yAxis.model.baseLabelsModel.recalculateLabels();
 		});
+		this.bus.fireDraw();
+		this.treasuryFormatChangedSubject.next(treasuryFormat);
+		// hover keeps values formatted at the moment it was created, so rebuild it with the new format
+		if (this.crossEventProducer.crossSubject.getValue() !== null) {
+			this.hover.fireLastCross();
+			return;
+		}
+		const lastCandle = this.chartModel.getLastVisualCandle();
+		if (this.hover.hover !== null && lastCandle !== undefined) {
+			this.hover.createAndFireHoverFromCandle(lastCandle);
+		}
 	}
 
 	public createPane(): PaneComponent {

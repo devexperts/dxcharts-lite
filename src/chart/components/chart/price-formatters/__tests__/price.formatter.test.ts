@@ -1,3 +1,8 @@
+/*
+ * Copyright (C) 2019 - 2025 Devexperts Solutions IE Limited
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
 import { getDefaultConfig } from '../../../../chart.config';
 import { PriceIncrementsUtils } from '../../../../utils/price-increments.utils';
 import { createPercentFormatter, createRegularPriceFormatter } from '../price.formatter';
@@ -51,6 +56,16 @@ const createPercentFormatterFromMock = (options?: MockExtentOptions) => {
 };
 
 const createTreasuryYAxisConfig = () => ({
+	...DEFAULT_Y_AXIS_CONFIG,
+	treasuryFormat: { enabled: true, format: 'treasury' },
+});
+
+const createGrainYAxisConfig = () => ({
+	...DEFAULT_Y_AXIS_CONFIG,
+	treasuryFormat: { enabled: true, format: 'grain' },
+});
+
+const createLegacyTreasuryYAxisConfig = () => ({
 	...DEFAULT_Y_AXIS_CONFIG,
 	treasuryFormat: { enabled: true },
 });
@@ -111,6 +126,16 @@ describe('createRegularPriceFormatter', () => {
 		});
 	});
 
+	describe('grain formatting', () => {
+		it('should format grain prices in eighths when grain format is enabled', () => {
+			const formatter = createRegularFormatter(undefined, createGrainYAxisConfig());
+
+			expect(formatter(132)).toBe('132');
+			expect(formatter(132.5)).toBe('132 4/8');
+			expect(formatter(132.125)).toBe('132 1/8');
+		});
+	});
+
 	describe('treasury formatting', () => {
 		it('should format treasury prices when treasury format is enabled', () => {
 			const formatter = createRegularFormatter(undefined, createTreasuryYAxisConfig());
@@ -118,12 +143,35 @@ describe('createRegularPriceFormatter', () => {
 			expect(formatter(132.0625)).toBe("132'02");
 		});
 
+		it('should use treasury format when enabled without an explicit format', () => {
+			const formatter = createRegularFormatter(undefined, createLegacyTreasuryYAxisConfig());
+
+			expect(formatter(132.0625)).toBe("132'02");
+		});
+
+		it('should ignore the format when disabled', () => {
+			const formatter = createRegularFormatter({ pricePrecisions: [4] });
+
+			expect(formatter(132.0625)).toBe('132.0625');
+		});
+
+		it('should derive the treasury fraction digits from the instrument tick', () => {
+			// precisions 5, 6 and 7 correspond to ticks 1/32, 1/64 and 1/128
+			const formatter32 = createRegularFormatter({ pricePrecisions: [5] }, createTreasuryYAxisConfig());
+			const formatter64 = createRegularFormatter({ pricePrecisions: [6] }, createTreasuryYAxisConfig());
+			const formatter128 = createRegularFormatter({ pricePrecisions: [7] }, createTreasuryYAxisConfig());
+
+			expect(formatter32(112.1875)).toBe("112'06");
+			expect(formatter64(112.203125)).toBe("112'06.5");
+			expect(formatter128(112.2109375)).toBe("112'06.75");
+		});
+
 		it('should not group treasury integer part below 1000 even with thousandsSeparator', () => {
 			const formatter = createRegularFormatter(
 				{ intlFormatter: { decimalSeparator: '.', thousandsSeparator: ',' } },
 				createTreasuryYAxisConfig(),
 			);
-			expect(formatter(999.99, WITH_THOUSANDS_SEPARATOR)).toBe("999'31");
+			expect(formatter(999.5, WITH_THOUSANDS_SEPARATOR)).toBe("999'16");
 		});
 
 		it('should support custom thousandsSeparator in treasury format when formatWithIntlSeparators is true', () => {

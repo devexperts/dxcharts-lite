@@ -1165,7 +1165,8 @@ export interface YAxisConfig {
 	fontSize: number;
 	fontFamily: string;
 	/**
-	 * Treasury format for price values (1/32 tick format for bonds)
+	 * Fractional price format. When disabled, prices are decimal.
+	 * "treasury" prints 32nds (132'02). "grain" prints eighths (132 4/8).
 	 */
 	treasuryFormat?: YAxisConfigTreasuryFormat;
 }
@@ -1547,8 +1548,15 @@ export interface YAxisLabels {
 	settings: Record<YAxisLabelType, YAxisLabelConfig>;
 }
 
+export type YAxisPriceFormat = 'treasury' | 'grain';
+
 export interface YAxisConfigTreasuryFormat {
 	enabled: boolean;
+	/**
+	 * Applies only when enabled. Defaults to "treasury".
+	 * "treasury" prints prices in 32nds. "grain" prints prices in eighths.
+	 */
+	format?: YAxisPriceFormat;
 }
 
 export interface YAxisTypeConfigProps {

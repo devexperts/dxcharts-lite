@@ -8,7 +8,7 @@ import { DataSeriesModel } from '../../model/data-series.model';
 import { Price, ViewportModel } from '../../model/scaling/viewport.model';
 import { lastOf } from '../../utils/array.utils';
 import { precisionsToIncrement } from '../../utils/price-increments.utils';
-import { TREASURY_32ND } from '../chart/price-formatters/treasury-price.formatter';
+import { fractionalPriceIncrement, resolvePriceFormat } from '../chart/price-formatters/treasury-price.formatter';
 import { NumericAxisLabelsGenerator, PriceAxisType } from '../labels_generator/numeric-axis-labels.generator';
 
 /**
@@ -64,7 +64,7 @@ export class NumericYAxisLabelsGenerator extends NumericAxisLabelsGenerator {
 			const lastCandle = lastOf(dataSeries.dataPoints);
 			const priceIncrementBasis = lastCandle?.close ?? 0;
 			const increment = precisionsToIncrement(priceIncrementBasis, dataSeries.pricePrecisions);
-			const calculatedIncrement = this.treasuryFormat?.enabled ? TREASURY_32ND : increment;
+			const calculatedIncrement = fractionalPriceIncrement(resolvePriceFormat(this.treasuryFormat)) ?? increment;
 			return this.adjustIncrementOnAxisType(calculatedIncrement);
 		}
 		// auto-generated increment
