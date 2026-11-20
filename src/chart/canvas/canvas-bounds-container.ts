@@ -1003,6 +1003,18 @@ export class CanvasBoundsContainer {
 	}
 
 	/**
+	 * Returns the summed width of all Y axis columns on both sides.
+	 * Chart width is derived from this sum, so any extent's axis growing or shrinking changes it,
+	 * not only the main chart's first axis.
+	 *
+	 * @returns {number} The total width of all Y axis columns.
+	 */
+	getTotalYAxisWidth(): number {
+		const sum = (widths: number[]) => widths.reduce((acc, width) => acc + width, 0);
+		return sum(this.yAxisWidths.left) + sum(this.yAxisWidths.right);
+	}
+
+	/**
 	 * Returns the effective width of the chart.
 	 *
 	 * @function

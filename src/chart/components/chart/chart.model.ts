@@ -187,7 +187,9 @@ export class ChartModel extends ChartBaseElement {
 	private handleChartResize(nextCB: PickedDOMRect) {
 		if (nextCB.width > MIN_SUPPORTED_CANVAS_SIZE.width && nextCB.height > MIN_SUPPORTED_CANVAS_SIZE.height) {
 			const nextChartWidth = this.canvasBoundsContainer.getEffectiveChartWidth();
-			const nextYAxisWidth = this.canvasBoundsContainer.getEffectiveYAxisWidth();
+			// total width of all y-axis columns: an extra scale column (e.g. a study on its own scale)
+			// shrinks the chart just like the main y-axis does, and must not be mistaken for a canvas resize
+			const nextYAxisWidth = this.canvasBoundsContainer.getTotalYAxisWidth();
 
 			if (this.prevChartWidth === 0 && this.scale) {
 				this.scale.isViewportValid(false) ? this.scale.recalculateZoom() : this.doBasicScale();
