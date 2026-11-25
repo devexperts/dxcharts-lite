@@ -99,6 +99,21 @@ export class PaneManager extends ChartBaseElement {
 		);
 	}
 
+	/**
+	 * Panes and y-extents are activated by hand rather than registered as child entities, so disabling
+	 * the pane manager (on chart destroy) disables them explicitly, the same way as `removePane` does.
+	 * Otherwise a destroyed chart stays referenced from long-living subjects through their subscriptions.
+	 * A plain deactivate/activate keeps the panes as they are: the subscriptions added in `createPane`
+	 * are not re-created on activation.
+	 */
+	disable(): void {
+		super.disable();
+		Object.values(this.panes).forEach(pane => {
+			pane.disable();
+			pane.yExtentComponents.forEach(extent => extent.disable());
+		});
+	}
+
 	private addBounds(uuid: string, order?: number): Unsubscriber {
 		this.canvasBoundsContainer.addPaneBounds(uuid, order);
 		return () => this.canvasBoundsContainer.removePaneBounds(uuid);
