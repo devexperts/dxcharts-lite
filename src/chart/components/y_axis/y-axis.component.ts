@@ -328,8 +328,14 @@ export class YAxisComponent extends ChartBaseElement {
 	 * @param align
 	 */
 	public setYAxisAlign(align: YAxisAlign) {
+		const isAlignChanged = this.state.align !== align;
 		this.state.align = align;
+		const prevYAxisWidths = this.canvasBoundsContainer.yAxisWidths;
 		this.canvasBoundsContainer.updateYAxisWidths();
+		const isYAxisWidthsUnchanged = prevYAxisWidths === this.canvasBoundsContainer.yAxisWidths;
+		if (isAlignChanged && isYAxisWidthsUnchanged) {
+			this.canvasBoundsContainer.recalculateBounds();
+		}
 		this.axisAlignSetSubject.next(align);
 		this.eventBus.fireDraw();
 	}
