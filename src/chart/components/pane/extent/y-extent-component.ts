@@ -22,6 +22,7 @@ import {
 import { ScaleModel } from '../../../model/scale.model';
 import { HighLowProvider, mergeHighLow } from '../../../model/scaling/auto-scale.model';
 import { DEFAULT_SYMLOG_LINEAR_THRESHOLD, Pixel, Price, Unit } from '../../../model/scaling/viewport.model';
+import { removeNegativeZeroSign } from '../../../utils/math.utils';
 import { precisionsToMinIncrement } from '../../../utils/price-increments.utils';
 import { uuid } from '../../../utils/uuid.utils';
 import { ChartBaseModel } from '../../chart/chart-base.model';
@@ -169,7 +170,15 @@ export class YExtentComponent extends ChartBaseElement {
 		this.paneComponent.seriesRemovedSubject.next(series);
 	}
 
+	/**
+	 * Formats the value according to the current axis type.
+	 * A value which is rounded to zero by the formatter is shown without the minus sign, i.e. "0.00" instead of "-0.00".
+	 */
 	public valueFormatter = (value: Unit, options?: ValueFormatterOptions): string => {
+		return removeNegativeZeroSign(this.formatByAxisType(value, options));
+	};
+
+	private formatByAxisType(value: Unit, options?: ValueFormatterOptions): string {
 		const { dataSeries, ...formatterOptions } = options ?? {};
 		if (!this.formatters[this.yAxis.getAxisType()]) {
 			return this.formatters.regular(value, formatterOptions);
@@ -185,7 +194,7 @@ export class YExtentComponent extends ChartBaseElement {
 			default:
 				return this.regularFormatter(value, formatterOptions);
 		}
-	};
+	}
 
 	private yAxisNumericLabelsFormatter = (value: number): string => {
 		return this.valueFormatter(value, { withThousandsSeparator: true });
