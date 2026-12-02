@@ -45,18 +45,15 @@ class PercentScaleAnimationHandler {
 				this.prevAnimationId = animation.id;
 			}
 			const easedProgress = animation.easingFn(animation.getProgress());
+			const baselinePoints = this.dataSeries.getBaselineSeries().visualPoints;
 			if (this.initialBaseline === undefined) {
 				this.initialBaseline = getBaseline(
-					binarySearch(this.dataSeries.visualPoints, animation.xStart, i => i.centerUnit).index,
+					binarySearch(baselinePoints, animation.xStart, i => i.centerUnit).index,
 				);
 			}
 			if (this.targetBaseline === undefined) {
 				this.targetBaseline = getBaseline(
-					binarySearch(
-						this.dataSeries.visualPoints,
-						animation.animationConfig.targetXStart,
-						i => i.centerUnit,
-					).index,
+					binarySearch(baselinePoints, animation.animationConfig.targetXStart, i => i.centerUnit).index,
 				);
 			}
 			baseline = this.initialBaseline + (this.targetBaseline - this.initialBaseline) * easedProgress;

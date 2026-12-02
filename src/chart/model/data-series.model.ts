@@ -155,7 +155,7 @@ export class DataSeriesModel<
 			this,
 			this.scale,
 			() => this.extentComponent.yAxis.getAxisType(),
-			this.getBaseline,
+			idx => this.getBaseline(idx),
 			() => this.extentComponent.getLogLinearThreshold(),
 		);
 		this.yAxisLabelProvider = new DataSeriesYAxisLabelsProvider(
@@ -229,7 +229,7 @@ export class DataSeriesModel<
 			this,
 			this.scale,
 			() => this.extentComponent.yAxis.getAxisType(),
-			this.getBaseline,
+			idx => this.getBaseline(idx),
 			() => this.extentComponent.getLogLinearThreshold(),
 		);
 		this.yAxisLabelProvider.yAxisBoundsProvider = extent.getYAxisBounds;
@@ -332,14 +332,29 @@ export class DataSeriesModel<
 	}
 
 	/**
-	 * Returns the close value of the visual point at the given index, or 1 if the visual point is not defined.
-	 * The index defaults to the data index start of the DataSeriesView.
+	 * Returns the series whose visual points define the percent scale baseline of this series.
+	 * Override it to measure this series against another one, e.g. an overlay against the main series.
+	 * Indexes passed to {@link getBaseline} refer to the visual points of the returned series.
 	 *
-	 * @param {number} [idx=this.dataIdxStart] - The index of the visual point to retrieve the close value for.
+	 * @returns {DataSeriesModel} The series providing the baseline, this series by default.
+	 */
+	public getBaselineSeries = (): DataSeriesModel => this;
+
+	/**
+	 * Returns the close value of the baseline series visual point at the given index, or 1 if the visual point is not defined.
+	 * The index defaults to the data index start of the baseline series.
+	 *
+	 * @param {number} [idx] - The index of the visual point to retrieve the close value for.
 	 * @returns {Unit} The close value of the visual point at the given index, or 1 if the visual point is not defined.
 	 */
-	public getBaseline = (idx = this.dataIdxStart): Unit =>
-		this.visualPoints[idx]?.close && this.visualPoints[idx]?.close >= 0 ? this.visualPoints[idx]?.close : 1;
+	public getBaseline = (idx?: Index): Unit => {
+		const baselineSeries = this.getBaselineSeries();
+		if (baselineSeries !== this) {
+			return baselineSeries.getBaseline(idx);
+		}
+		const close = this.visualPoints[idx ?? this.dataIdxStart]?.close;
+		return close && close >= 0 ? close : 1;
+	};
 
 	/**
 	 * Returns the string representation of the close value of the given visual point.
