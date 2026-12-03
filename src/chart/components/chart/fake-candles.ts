@@ -8,6 +8,7 @@ import { DataSeriesPoint } from '../../model/data-series.model';
 import { Index, Timestamp } from '../../model/scaling/viewport.model';
 import { lastOf } from '../../utils/array.utils';
 import { extrapolateTimestampBeforeFirst } from '../../utils/candles.utils';
+import { clampTimestamp } from '../../utils/timestamp.utils';
 
 export const DEFAULT_PERIOD = 60; // 1 minute
 
@@ -65,13 +66,18 @@ function getTimestampOfIndex(
 		return 0;
 	}
 	const lastCandle = lastOf(candles);
+	// extrapolation far away from the data (or a host resolver) can produce a value no Date can hold,
+	// such a timestamp breaks date formatting and gets persisted by whoever stores it, e.g. drawings
 	if (_index >= candles.length && lastCandle) {
-		return fakeTimestamp(lastCandle, candles.length - 1, _index, period, futureTimestampResolver);
+		return clampTimestamp(
+			fakeTimestamp(lastCandle, candles.length - 1, _index, period, futureTimestampResolver),
+			lastCandle.timestamp,
+		);
 	}
 	if (_index < 0) {
 		// history before the loaded range is as gapped as the loaded range itself; searchCandleIndex
 		// maps timestamps back through the same grid so both directions stay in sync
-		return extrapolateTimestampBeforeFirst(candles, _index, period);
+		return clampTimestamp(extrapolateTimestampBeforeFirst(candles, _index, period), candles[0].timestamp);
 	}
 	return candles[_index]?.timestamp ?? 0;
 }
