@@ -6,7 +6,6 @@
 import EventBus from '../events/event-bus';
 import { EVENT_DRAW } from '../events/events';
 import { ChartResizeHandler } from '../inputhandlers/chart-resize.handler';
-import { MIN_SUPPORTED_CANVAS_SIZE } from '../model/canvas.model';
 import { arrayIntersect, reorderArray } from '../utils/array.utils';
 import { StringTMap } from '../utils/object.utils';
 import { animationFrameThrottled } from '../utils/performance/request-animation-frame-throttle.utils';
@@ -59,6 +58,9 @@ export class DrawingManager {
 		private chartResizeHandler: ChartResizeHandler,
 	) {
 		this.drawHitTestCanvas = () => {
+			if (!this.isDrawable()) {
+				return;
+			}
 			this.drawingOrder.forEach(drawer => {
 				if (drawer.indexOf(HIT_TEST_PREFIX) !== -1) {
 					this.drawersMap[drawer].draw();
@@ -66,7 +68,7 @@ export class DrawingManager {
 			});
 		};
 		eventBus.on(EVENT_DRAW, (canvasIds: Array<string>) => {
-			if (chartResizeHandler.wasResized()) {
+			if (chartResizeHandler.wasResized() && this.isDrawable()) {
 				// if we fire bus.fireDraw() without arguments(undefined) we need to keep canvasIdsList empty
 				if (this.canvasIdsList) {
 					if (canvasIds && canvasIds.length !== 0) {
@@ -130,10 +132,7 @@ export class DrawingManager {
 	 * @returns {boolean} true if chart is drawable
 	 */
 	public isDrawable(): boolean {
-		return (
-			(this.chartResizeHandler.previousBCR?.height ?? 0) > MIN_SUPPORTED_CANVAS_SIZE.width &&
-			(this.chartResizeHandler.previousBCR?.width ?? 0) > MIN_SUPPORTED_CANVAS_SIZE.height
-		);
+		return this.chartResizeHandler.hasDrawableSize();
 	}
 
 	drawHitTestOnly() {

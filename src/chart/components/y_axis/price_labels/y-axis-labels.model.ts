@@ -84,6 +84,7 @@ export class FancyYAxisLabelsModel extends ChartBaseElement {
 
 	private labelsPositionRecalculatedSubject: Subject<void> = new Subject();
 	private animFrameId = `anim_cache_${uuid()}`;
+	private yAxisWidthAdjustPending = false;
 
 	constructor(
 		public eventBus: EventBus,
@@ -154,11 +155,17 @@ export class FancyYAxisLabelsModel extends ChartBaseElement {
 	 * @param adjustYAxisWidth - provide "true", if you need to adjust width after new labels will be calculated.
 	 */
 	public updateLabels(adjustYAxisWidth: boolean = false) {
+		if (!this.chartResizeHandler.hasDrawableSize()) {
+			this.yAxisWidthAdjustPending = this.yAxisWidthAdjustPending || adjustYAxisWidth;
+			return;
+		}
+		const shouldAdjustYAxisWidth = adjustYAxisWidth || this.yAxisWidthAdjustPending;
+		this.yAxisWidthAdjustPending = false;
 		// Updating labels is an expensive operation, and depends on chart data.
 		// Animation frame is needed here, because recalculation can be proceeded while rendering, and make render process fregmented.
 		this.recalculateLabels();
 		animationFrameThrottledPrior(this.animFrameId, () => {
-			adjustYAxisWidth && this.updateYAxisWidth();
+			shouldAdjustYAxisWidth && this.updateYAxisWidth();
 			this.canvasModel.fireDraw();
 		});
 	}

@@ -496,6 +496,7 @@ export class CanvasBoundsContainer {
 		) {
 			this.yAxisWidths = yAxisWidths;
 			this.recalculateBounds();
+			this.eventBus.fireDraw();
 		}
 	}
 

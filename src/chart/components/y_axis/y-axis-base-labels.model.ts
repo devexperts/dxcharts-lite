@@ -12,12 +12,14 @@ import { ScaleModel } from '../../model/scale.model';
 import { uuid } from '../../utils/uuid.utils';
 import { animationFrameThrottledPrior } from '../../utils/performance/request-animation-frame-throttle.utils';
 import { isDiffersBy } from '../../utils/math.utils';
+import { ChartResizeHandler } from '../../inputhandlers/chart-resize.handler';
 
 // TODO rework, make this the source of Y labels for main chart
 export class YAxisBaseLabelsModel extends ChartBaseElement {
 	public labels: Array<NumericAxisLabel> = [];
 	private prevYAxisHeight = 0;
 	private animFrameId = `anim_cache_${uuid()}`;
+	private labelsUpdatePending = false;
 
 	constructor(
 		private scale: ScaleModel,
@@ -25,15 +27,18 @@ export class YAxisBaseLabelsModel extends ChartBaseElement {
 		private canvasBoundsContainer: CanvasBoundsContainer,
 		private paneUUID: string,
 		private extentIdx: number,
+		private chartResizeHandler: ChartResizeHandler,
 	) {
 		super();
 	}
 
 	/**
-	 * This method is used to activate the component. It calls the parent's doActivate method and subscribes to the merge of two observables:
+	 * This method is used to activate the component. It calls the parent's doActivate method and subscribes to the merge of these observables:
 	 * - this.scale.yChanged
 	 * - this.canvasBoundsContainer.observeBoundsChanged
-	 * The merge of these two observables is used to update the labels of the component when either the y-axis scale model changes or the canvas bounds change.
+	 * - this.chartResizeHandler.canvasResized, only when an update was skipped while the chart had no size
+	 * The merge is used to update the labels of the component when the y-axis scale model changes, the canvas bounds change,
+	 * or the chart gets its size back.
 	 * If the height of the canvas bounds changes by more than 1.5 times the previous height, the labels cache is invalidated and the previous y-axis height is updated.
 	 */
 	protected doActivate() {
@@ -52,6 +57,7 @@ export class YAxisBaseLabelsModel extends ChartBaseElement {
 							this.prevYAxisHeight = height;
 						}),
 					),
+				this.chartResizeHandler.canvasResized.pipe(filter(() => this.labelsUpdatePending)),
 			).subscribe(() => this.updateLabels()),
 		);
 	}
@@ -71,6 +77,11 @@ export class YAxisBaseLabelsModel extends ChartBaseElement {
 	 * Then, it calls the updateYAxisWidth method to update the width of the y-axis.
 	 */
 	public updateLabels() {
+		if (!this.chartResizeHandler.hasDrawableSize()) {
+			this.labelsUpdatePending = true;
+			return;
+		}
+		this.labelsUpdatePending = false;
 		animationFrameThrottledPrior(this.animFrameId, () => {
 			this.labels = this.labelsGenerator.generateNumericLabels();
 			this.canvasBoundsContainer.updateYAxisWidths();

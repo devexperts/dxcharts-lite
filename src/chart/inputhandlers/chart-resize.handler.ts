@@ -5,7 +5,7 @@
  */
 import { Subject } from 'rxjs';
 import { FullChartConfig } from '../chart.config';
-import { CanvasModel } from '../model/canvas.model';
+import { CanvasModel, MIN_SUPPORTED_CANVAS_SIZE } from '../model/canvas.model';
 import EventBus from '../events/event-bus';
 import { EVENT_DRAW, EVENT_RESIZED } from '../events/events';
 import { uuid } from '../utils/uuid.utils';
@@ -120,5 +120,17 @@ export class ChartResizeHandler {
 	 */
 	wasResized(): boolean {
 		return this.recentlyResized;
+	}
+
+	/**
+	 * Whether the chart element currently has a size that can be painted.
+	 * A chart hidden reports a zero size.
+	 * @returns {boolean} - Returns true if the last measured size is big enough to draw on.
+	 */
+	hasDrawableSize(): boolean {
+		return (
+			(this.previousBCR?.width ?? 0) > MIN_SUPPORTED_CANVAS_SIZE.width &&
+			(this.previousBCR?.height ?? 0) > MIN_SUPPORTED_CANVAS_SIZE.height
+		);
 	}
 }

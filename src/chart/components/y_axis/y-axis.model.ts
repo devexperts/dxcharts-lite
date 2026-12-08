@@ -49,6 +49,7 @@ export class YAxisModel extends ChartBaseElement {
 			this.canvasBoundsContainer,
 			paneUUID,
 			extentIdx,
+			chartResizeHandler,
 		);
 		this.addChildEntity(this.baseLabelsModel);
 		this.fancyLabelsModel = new FancyYAxisLabelsModel(
