@@ -80,6 +80,11 @@ export class ChartModel extends ChartBaseElement {
 	}
 
 	public readonly chartTypeChanged: Subject<BarType> = new Subject<BarType>();
+	/**
+	 * Fires when the selected aggregation or its time-based flag changes.
+	 * The crosshair label picks a format from this period, which can change without a new candle series.
+	 */
+	public readonly aggregationPeriodChangedSubject: Subject<void> = new Subject<void>();
 	public readonly mainInstrumentChangedSubject: Subject<ChartInstrument> = new Subject<ChartInstrument>();
 	public readonly offsetsChanged = new Subject<void>();
 	private candlesTransformersByChartType: Partial<Record<BarType, VisualCandleCalculator>> = {};
@@ -944,12 +949,13 @@ export class ChartModel extends ChartBaseElement {
 	}
 
 	/**
-	 * Sets the aggregation period. This is what `getPeriod()` returns after the next data update.
-	 * Axis label formatting keeps using the gap detected from bar timestamps.
+	 * Sets the aggregation period. This is what `getPeriod()` returns.
+	 * The crosshair label uses it. X-axis spacing keeps the gap detected from bar timestamps.
 	 * @param period - period in ms for time series, or the bar size for tick and range series
 	 */
 	public setPeriod(period: number): void {
 		this.chartBaseModel.setPeriod(period);
+		this.aggregationPeriodChangedSubject.next();
 	}
 
 	/**
@@ -974,6 +980,7 @@ export class ChartModel extends ChartBaseElement {
 		// Tick and range candles use a fixed future spacing. Listeners refresh anything
 		// anchored past the last candle from this subject.
 		this.chartBaseModel.futureTimestampResolverChangedSubject.next();
+		this.aggregationPeriodChangedSubject.next();
 	}
 
 	public isTimeBasedPeriod(): boolean {

@@ -53,8 +53,8 @@ export class ChartBaseModel<T extends BaseType = 'point'> {
 	private explicitPeriod?: number;
 
 	/**
-	 * Most frequent gap between bars. Axis formatting uses this so a 4-hour series with one bar
-	 * per day still labels like a daily chart.
+	 * Most frequent gap between bars. X-axis spacing uses this so fake candles stay on the
+	 * timestamps the series actually has. The crosshair label uses `period` instead.
 	 */
 	private detectedPeriod?: number;
 

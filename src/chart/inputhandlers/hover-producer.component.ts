@@ -153,9 +153,11 @@ export class HoverProducerComponent extends ChartBaseElement {
 			}),
 		);
 		this.addRxSubscription(
-			merge(this.chartModel.candlesSetSubject, this.timeZoneModel.observeTimeZoneChanged()).subscribe(() =>
-				this.recalculateCrossToolXFormatter(),
-			),
+			merge(
+				this.chartModel.candlesSetSubject,
+				this.chartModel.aggregationPeriodChangedSubject,
+				this.timeZoneModel.observeTimeZoneChanged(),
+			).subscribe(() => this.recalculateCrossToolXFormatter()),
 		);
 		//#region crosstool touch events, special handling for mobile
 		this.addRxSubscription(
@@ -300,11 +302,12 @@ export class HoverProducerComponent extends ChartBaseElement {
 	 */
 	private recalculateCrossToolXFormatter() {
 		const xAxisLabelFormat = this.config.components.crossTool.xAxisLabelFormat;
-		this.xFormatter = recalculateXFormatter(
-			xAxisLabelFormat,
-			this.chartModel.getCandlePeriodWithFake(),
-			this.formatterFactory,
-		);
+		// Time-based charts format from the selected aggregation. The gap between sparse bars
+		// can be longer than a day and would drop the time from an intraday label.
+		const period = this.chartModel.isTimeBasedPeriod()
+			? this.chartModel.getPeriod()
+			: this.chartModel.getCandlePeriodWithFake();
+		this.xFormatter = recalculateXFormatter(xAxisLabelFormat, period, this.formatterFactory);
 	}
 
 	/**
